@@ -1,0 +1,16 @@
+{
+  "name": "Pocket Inventory",
+  "short_name": "Inventory",
+  "description": "Oggetti magici, armi, armature ed equipaggiamento di D&D 5e, 2014 e 2024: schede e carte da dare ai giocatori, personalizzabili, e i tuoi oggetti homebrew.",
+  "lang": "it",
+  "start_url": "./#inventario",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1a1612",
+  "theme_color": "#1a1612",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
