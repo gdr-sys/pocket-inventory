@@ -7,6 +7,8 @@
    ============================================================ */
 
 /* ── Comune ── */
+/* Anche nella finestra di stampa, dove app.css non c'è: il margine interno sta dentro i 63 mm della carta */
+.carta, .carta *, .carta *::before, .carta *::after, .scheda, .scheda * { box-sizing: border-box; }
 .scheda { width: 100%; max-width: 440px; font-size: 1rem; line-height: 1.45; overflow-wrap: break-word; }
 .scheda p { margin: 0; }
 .scheda .sv { margin: 0 0 .5em; }
@@ -260,3 +262,18 @@
 .carta .nota-master { margin: .8mm 0 0; padding: .6mm 1.2mm; border-left: .6mm solid var(--cornice); font-style: italic; background: color-mix(in srgb, var(--cornice-chiara) 55%, transparent); }
 .carta .nota-master b { color: var(--cornice); }
 .ct-gs b { white-space: nowrap; }
+
+/* ── Sintonia ── */
+.sint-pill { display: inline-flex; align-items: center; gap: .4em; margin-top: .45em; padding: .2em .75em .2em .5em; border-radius: 999px; font-size: .88em; line-height: 1.3; background: color-mix(in srgb, currentColor 10%, transparent); }
+.sint-pill svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 2; flex: none; }
+.sint-pill span { font-style: italic; }
+.s-manuale .sint-pill { color: var(--rosso); background: color-mix(in srgb, var(--rosso) 12%, transparent); font-style: normal; }
+.s-manuale .sint-pill span { color: var(--inchiostro); }
+.s-pocket .sint-pill { color: var(--ac-testo); background: color-mix(in oklch, var(--ac) 18%, transparent); }
+.s-pocket .sint-pill span { color: var(--testo); }
+.c-sint { display: flex; align-items: center; flex-wrap: wrap; gap: .3mm 1mm; margin: -.6mm 0 1.2mm; padding: .7mm 1.4mm; border-radius: 1.2mm; background: var(--cornice); color: #fff; font-size: 1.02em; line-height: 1.15; }
+.c-sint svg { width: 1.35em; height: 1.35em; fill: none; stroke: #fff; stroke-width: 2.2; flex: none; }
+.c-sint b { font-weight: 700; }
+.c-sint span { font-style: italic; opacity: .95; }
+.rt-n { position: absolute; left: 0; right: 0; bottom: 3.6mm; text-align: center; font-style: normal; font-size: calc(var(--w) * .036); color: rgba(255,255,255,.85); font-family: 'Figtree', sans-serif; font-weight: 600; }
+.carta.retro.con-fig .rt-n { color: var(--cornice); bottom: 1.4mm; position: static; padding-bottom: 1mm; }

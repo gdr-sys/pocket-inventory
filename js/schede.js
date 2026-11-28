@@ -34,11 +34,11 @@ const Schede = (() => {
   const testoSintonia = (s) => (s === true ? 'richiede sintonia' : s ? 'richiede sintonia ' + String(s).trim() : '');
   const SOTTO_ARMI = { 'Mischia semplice': 'Arma semplice da mischia', 'Distanza semplice': 'Arma semplice a distanza', 'Mischia da guerra': 'Arma da guerra da mischia', 'Distanza da guerra': 'Arma da guerra a distanza' };
   // "Arma (spada lunga), rara (richiede sintonia)"  /  "Arma da guerra da mischia"
-  const sottotitolo = (m) => {
+  const sottotitolo = (m, senzaSint = false) => {
     if (m.cat === 'magico') {
       const rarita = m.rarita === 'variabile' ? (m.rarita_testo && !/^(rarità )?variabile$/i.test(m.rarita_testo) ? m.rarita_testo : 'rarità variabile') : Variante.rar(m.rarita, m.sotto);
       const sint = testoSintonia(m.sintonia);
-      return (m.sotto || 'Oggetto magico') + (m.sottotipo ? ' (' + m.sottotipo + ')' : '') + (rarita ? ', ' + rarita : '') + (sint ? ' (' + sint + ')' : '');
+      return (m.sotto || 'Oggetto magico') + (m.sottotipo ? ' (' + m.sottotipo + ')' : '') + (rarita ? ', ' + rarita : '') + (sint && !senzaSint ? ' (' + sint + ')' : '');
     }
     let t = SOTTO_ARMI[m.sotto] || m.sotto || T.nomeCategoria(m.cat, true);
     if (m._magico) t += ', ' + Variante.rar(m.rarita, m.cat === 'scudo' ? 'Scudo' : t);
@@ -101,6 +101,10 @@ const Schede = (() => {
   const tabellaHTML = (t, opz) => '<figure class="tab"><figcaption>' + esc(t.titolo) + '</figcaption><table><thead><tr>' + t.colonne.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' +
     t.righe.map(r => '<tr>' + r.map(c => '<td>' + inline(c, opz) + '</td>').join('') + '</tr>').join('') + '</tbody></table></figure>';
   const caricheHTML = (n) => n ? '<div class="cariche" aria-label="' + n + ' cariche da segnare"><span>Cariche</span><span class="cerchi">' + '<i></i>'.repeat(n) + '</span></div>' : '';
+  // La sintonia si vede subito: fascia sulla carta, pillola nelle schede. Il requisito ("con un mago") è la parte che conta.
+  const ANELLI = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.2"/><circle cx="15" cy="12" r="5.2"/></svg>';
+  const requisito = (s) => (typeof s === 'string' ? String(s).trim() : '');
+  const sintoniaHTML = (m, cls) => m.sintonia ? '<p class="' + cls + '">' + ANELLI + '<b>Richiede sintonia</b>' + (requisito(m.sintonia) ? ' <span>' + esc(requisito(m.sintonia)) + '</span>' : '') + '</p>' : '';
   const notaHTML = (s) => s ? '<p class="nota-master"><b>Nota</b> ' + inline(s) + '</p>' : '';
 
   // Illustrazione
@@ -131,7 +135,7 @@ const Schede = (() => {
     const filetto = '<div class="filetto" aria-hidden="true"></div>';
     const st = statistiche(m);
     return '<article class="scheda s-' + stile + ' f-' + ed + '" lang="it">' +
-      figura(m, opz, 'sm-fig') + '<header class="sh"><h2 class="sn">' + esc(m.nome) + '</h2><p class="st">' + esc(sottotitolo(m)) + '</p></header>' +
+      figura(m, opz, 'sm-fig') + '<header class="sh"><h2 class="sn">' + esc(m.nome) + '</h2><p class="st">' + esc(sottotitolo(m, true)) + '</p>' + sintoniaHTML(m, 'sint-pill') + '</header>' +
       (st.length ? filetto + '<div class="sb">' + st.map(([e, v]) => '<p class="pr"><b>' + e + '</b> ' + inline(v, opz) + '</p>').join('') + '</div>' + filetto : filetto) +
       '<div class="sx">' + corpoTesto(m, opz) + '</div>' + piede(m) + '</article>';
   };
@@ -149,10 +153,10 @@ const Schede = (() => {
     const usati = new Set(['Danni', 'Classe Armatura', 'Peso', 'Costo', 'Valore', 'Forza', 'Furtività']);
     const props = statistiche(m).filter(([e]) => !usati.has(e));
     const badge = magico(m)
-      ? '<div class="pk-gs pk-rar"><span>' + (m.sintonia ? 'Sintonia' : 'Rarità') + '</span><b>' + esc(nomeRarita(m.rarita).replace('Rarità variabile', 'Variabile')) + '</b></div>'
+      ? '<div class="pk-gs pk-rar"><span>Rarità</span><b>' + esc(nomeRarita(m.rarita).replace('Rarità variabile', 'Variabile')) + '</b></div>'
       : '';
     return '<article class="scheda s-pocket f-' + (m._formato || '2024') + '" lang="it" style="' + stileTinta(m) + '">' +
-      '<header class="pk-testa">' + figura(m, opz, 'pk-fig') + '<div class="pk-nome"><p class="pk-tipo">' + esc(sottotitolo(m)) + '</p><h2 class="sn">' + esc(m.nome) + '</h2></div>' + badge + '</header>' +
+      '<header class="pk-testa">' + figura(m, opz, 'pk-fig') + '<div class="pk-nome"><p class="pk-tipo">' + esc(sottotitolo(m, true)) + '</p><h2 class="sn">' + esc(m.nome) + '</h2>' + sintoniaHTML(m, 'sint-pill') + '</div>' + badge + '</header>' +
       (tiles.length ? '<div class="pk-numeri">' + tiles.join('') + '</div>' : '') +
       (props.length ? '<dl class="pk-props">' + props.map(([e, v]) => '<div><dt>' + e + '</dt><dd>' + esc(v) + '</dd></div>').join('') + '</dl>' : '') +
       '<div class="sx">' + corpoTesto({ ...m, cariche: 0 }, opz) + (m.cariche ? caricheHTML(m.cariche) : '') + '</div>' + piede(m) + '</article>';
@@ -176,7 +180,7 @@ const Schede = (() => {
   };
   const testaCarta = (m, idx, tot) => {
     const b = badgeCarta(m);
-    return '<header class="ct"><div class="ct-n"><h2>' + esc(m.nome) + '</h2><p>' + (idx > 0 ? 'continua · ' + (idx + 1) + ' di ' + tot : esc(sottotitolo(m))) + '</p></div>' +
+    return '<header class="ct"><div class="ct-n"><h2>' + esc(m.nome) + '</h2><p>' + (idx > 0 ? 'continua · ' + (idx + 1) + ' di ' + tot : esc(sottotitolo(m, true))) + '</p></div>' +
       (b && idx === 0 ? '<div class="ct-gs"><small>' + b[0] + '</small><b>' + esc(b[1]) + '</b></div>' : '') + '</header>';
   };
   const corpoStatCarta = (m) => {
@@ -187,7 +191,6 @@ const Schede = (() => {
     const righe = [...lunghi, ...(m.proprieta?.length ? [['Proprietà', proprieta(m)]] : [])];
     const extra = [];
     if (magico(m)) extra.push(['Rarità', m.rarita === 'variabile' ? maiuscola(m.rarita_testo && !/^(rarità )?variabile$/i.test(m.rarita_testo) ? m.rarita_testo : 'variabile') : maiuscola(Variante.rar(m.rarita, m.cat === 'magico' ? m.sotto : (m.cat === 'scudo' ? 'Scudo' : m.cat)))]);
-    if (m.sintonia) extra.push(['Sintonia', maiuscola(testoSintonia(m.sintonia).replace(/^richiede sintonia\s*/, '') || 'sì')]);
     const props = [...extra, ...righe].map(([e, v]) => '<p><b>' + e + '</b> ' + esc(v) + '</p>').join('');
     return strip + (props ? '<div class="cp">' + props + '</div>' : '');
   };
@@ -195,13 +198,14 @@ const Schede = (() => {
   const blocchiCarta = (m) => {
     const out = [];
     paragrafi(m.descrizione).forEach((p, i) => out.push({ testoHTML: p, testo: String(m.descrizione).split(/\n+/).filter(x => x.trim())[i] }));
-    (m.tabelle || []).forEach(t => out.push({ html: tabellaHTML(t, {}) }));
+    (m.tabelle || []).forEach(t => out.push({ tab: t }));
     glossario(m).forEach((g, i) => out.push({ titolo: i === 0 ? 'Come si usa' : '', nome: g.nome, testo: g.testo }));
     if (m.cariche) out.push({ html: caricheHTML(m.cariche) });
     if (m.nota) out.push({ html: notaHTML(m.nota) });
     return out;
   };
   const bloccoHTML = (b) => {
+    if (b.tab) return tabellaHTML(b.tab, {});
     if (b.html) return b.html;
     return (b.titolo ? '<h3>' + b.titolo + '</h3>' : '') + (b.nome
       ? '<p class="sv"><span class="sv-n">' + esc(b.nome) + '.</span> ' + inline(b.testo) + '</p>'
@@ -221,7 +225,7 @@ const Schede = (() => {
     const f = FORMATI[formato] || FORMATI.poker;
     const stile = '--w:' + f.w + 'mm;--h:' + f.h + 'mm;--fs:' + f.fs + 'pt;--sc:' + scala + ';' + stileTinta(m);
     return '<article class="carta f-' + formato + (opz.coloreTipo === false ? ' neutra' : '') + '" style="' + stile + '" lang="it">' +
-      testaCarta(m, idx, tot) + (idx === 0 && opz.immagine !== false && ['fronte', 'entrambi'].includes(opz.posizione || 'fronte') ? figuraCarta(m, opz) : '') +
+      testaCarta(m, idx, tot) + (idx === 0 ? sintoniaHTML(m, 'c-sint') : '') + (idx === 0 && opz.immagine !== false && ['fronte', 'entrambi'].includes(opz.posizione || 'fronte') ? figuraCarta(m, opz) : '') +
       '<div class="cb">' + (idx === 0 ? corpoStatCarta(m) : '') + '<div class="cx">' + pezzo.join('') + '</div></div>' +
       pieCarta(m, idx, tot) + '</article>';
   };
@@ -237,7 +241,11 @@ const Schede = (() => {
     const cb = box.querySelector('.cb');
     return cb.scrollHeight <= cb.clientHeight + 1;
   };
-  const SCALE = [1, .94, .88, .82, .77, .72];
+  // Sotto l'88% il testo di una carta poker diventa troppo piccolo per chi la legge al tavolo: meglio un'altra carta
+  const SCALE = [1, .94, .88];
+  // Una tabella lunga si spezza tra le righe; la parte che continua ripete le intestazioni
+  const continua = (t, righe) => { const base = t.base ?? t.titolo ?? ''; return { ...t, base, titolo: (base ? base + ' ' : '') + '(continua)', righe }; };
+  const tagliaTab = (b, k) => [{ tab: { ...b.tab, righe: b.tab.righe.slice(0, k) } }, { tab: continua(b.tab, b.tab.righe.slice(k)), cont: true }];
 
   const carte = (m, opz = {}) => {
     const formato = opz.formato || 'poker';
@@ -248,7 +256,7 @@ const Schede = (() => {
       const o2 = { ...opz, altezza: 'bassa' };
       for (const s of SCALE) { const h = html(blocchi, 0, 1, s, o2); if (sta(h)) return [h]; }
     }
-    const scala = .82;
+    const scala = .88;
     const pezzi = [];
     const coda = [...blocchi];
     let corrente = [];
@@ -256,11 +264,20 @@ const Schede = (() => {
       const b = coda[0];
       if (sta(html([...corrente, b], pezzi.length, 2, scala))) { corrente.push(coda.shift()); continue; }
       let entra = 0;
-      if (!b.html) {
+      const dividi = b.tab ? tagliaTab : taglia;
+      if (b.tab) {
+        for (let k = b.tab.righe.length - 1; k >= 1; k--) { if (sta(html([...corrente, tagliaTab(b, k)[0]], pezzi.length, 2, scala))) { entra = k; break; } }
+      } else if (!b.html) {
         const n = frasi(b.testo).length;
         for (let k = n - 1; k >= 1; k--) { if (sta(html([...corrente, taglia(b, k)[0]], pezzi.length, 2, scala))) { entra = k; break; } }
       }
-      if (entra) { const [a, resto] = taglia(b, entra); corrente.push(a); coda[0] = resto; }
+      // una sola riga di tabella che non entra nemmeno in una carta vuota: diventa testo, che si spezza tra le frasi
+      if (!entra && b.tab && !corrente.length) {
+        const r = b.tab.righe[0];
+        coda.splice(0, 1, { nome: r[0], testo: r.slice(1).filter(Boolean).join(' · ') }, ...(b.tab.righe.length > 1 ? [{ tab: continua(b.tab, b.tab.righe.slice(1)) }] : []));
+        continue;
+      }
+      if (entra) { const [a, resto] = dividi(b, entra); corrente.push(a); coda[0] = resto; }
       else if (!corrente.length) corrente.push(coda.shift());
       pezzi.push(corrente); corrente = [];
     }
@@ -268,20 +285,21 @@ const Schede = (() => {
     return pezzi.map((p, idx) => html(p, idx, pezzi.length, scala));
   };
 
-  const etichettaRetro = (m) => (m.cat === 'magico' || m._magico ? (m.cat === 'magico' ? (m.sotto || 'Oggetto magico') : T.nomeCategoria(m.cat, true)) + ' · ' + nomeRarita(m.rarita).replace('Rarità variabile', 'variabile').toLowerCase() : T.nomeCategoria(m.cat, true));
-  const retro = (m, formato, opz = {}) => {
+  const etichettaRetro = (m) => { if (!(m.cat === 'magico' || m._magico)) return T.nomeCategoria(m.cat, true); const parola = m.cat === 'magico' ? (m.sotto || 'Oggetto magico') : T.nomeCategoria(m.cat, true); return parola + ' · ' + (m.rarita === 'variabile' ? 'rarità variabile' : Variante.rar(m.rarita, parola)); };
+  const retro = (m, formato, opz = {}, idx = 0, tot = 1) => {
+    const quale = tot > 1 ? '<em class="rt-n">' + (idx + 1) + ' di ' + tot + '</em>' : '';
     const f = FORMATI[formato] || FORMATI.poker;
     const st = '--w:' + f.w + 'mm;--h:' + f.h + 'mm;' + stileTinta(m);
     const i = opz.immagine !== false && ['retro', 'entrambi'].includes(opz.posizione) && typeof Immagini !== 'undefined' ? Immagini.per(m) : null;
-    if (i) { const q = inquadratura(m); return '<article class="carta retro con-fig' + (opz.coloreTipo === false ? ' neutra' : '') + (i.propria ? ' propria' : '') + '" style="' + st + '"><figure class="rt-fig"><img src="' + esc(i.src) + '" alt="" style="object-position:50% ' + (q.y ?? 40) + '%"></figure><div class="rt-nome"><b>' + esc(m.nome) + '</b><small>' + esc(etichettaRetro(m)) + '</small></div></article>'; }
-    return '<article class="carta retro' + (opz.coloreTipo === false ? ' neutra' : '') + '" style="' + st + '"><div class="rt"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#segno"/></svg><b>' + esc(etichettaRetro(m)) + '</b><small>Pocket Inventory</small></div></article>';
+    if (i) { const q = inquadratura(m); return '<article class="carta retro con-fig' + (opz.coloreTipo === false ? ' neutra' : '') + (i.propria ? ' propria' : '') + '" style="' + st + '"><figure class="rt-fig"><img src="' + esc(i.src) + '" alt="" style="object-position:50% ' + (q.y ?? 40) + '%"></figure><div class="rt-nome"><b>' + esc(m.nome) + '</b><small>' + esc(etichettaRetro(m)) + '</small></div>' + quale + '</article>'; }
+    return '<article class="carta retro' + (opz.coloreTipo === false ? ' neutra' : '') + '" style="' + st + '"><div class="rt"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#segno"/></svg><b>' + esc(etichettaRetro(m)) + '</b><small>Pocket Inventory</small></div>' + quale + '</article>';
   };
 
   // ── Punto d'ingresso per lo schermo ──
   const disegna = (m, stile, opz = {}) => {
     const o = { dadi: true, ...opz, stile };
     if (stile === 'pocket') return pocket(m, o);
-    if (stile === 'carta') { const oc = { formato: opz.formato || 'poker', coloreTipo: opz.coloreTipo, immagine: opz.immagine, posizione: opz.posizione, altezza: opz.altezza }; return '<div class="mazzetto">' + carte(m, oc).join('') + (oc.immagine !== false && ['retro', 'entrambi'].includes(oc.posizione) ? retro(m, oc.formato, oc) : '') + '</div>'; }
+    if (stile === 'carta') { const oc = { formato: opz.formato || 'poker', coloreTipo: opz.coloreTipo, immagine: opz.immagine, posizione: opz.posizione, altezza: opz.altezza }; return '<div class="mazzetto">' + carte(m, oc).join('') + (oc.immagine !== false && ['retro', 'entrambi'].includes(oc.posizione) ? (() => { const n = carte(m, oc).length; return Array.from({ length: n }, (_, i) => retro(m, oc.formato, oc, i, n)).join(''); })() : '') + '</div>'; }
     return manuale(m, o);
   };
 

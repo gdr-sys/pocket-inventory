@@ -34,7 +34,7 @@ const Mazzo = (() => {
       const carte = Schede.carte(v.oggetto, opz());
       carteTot += carte.length;
       const m = v.oggetto;
-      return '<div class="posto">' + carte.join('') + (conRetroIll() ? Schede.retro(m, opz().formato, opz()) : '') +
+      return '<div class="posto">' + carte.join('') + (conRetroIll() || Dati.pref('retro') ? carte.map((_, j) => Schede.retro(m, opz().formato, opz(), j, carte.length)).join('') : '') +
         '<div class="posto-comandi">' +
           (i > 0 ? '<button type="button" class="icona-btn" data-sposta="-1" data-k="' + v.k + '" aria-label="Sposta prima">' + ICONA_SX + '</button>' : '') +
           '<span>' + esc(m.nome) + (carte.length > 1 ? ' · ' + carte.length + ' carte' : '') + '</span>' +
@@ -64,7 +64,7 @@ const Mazzo = (() => {
     const o = opz(), f = Schede.FORMATI[o.formato];
     const perFoglio = f.cols * f.rows;
     const fronti = [], retri = [];
-    lista.forEach(v => { Schede.carte(v.oggetto, o).forEach(h => { fronti.push(h); retri.push(Schede.retro(v.oggetto, o.formato, o)); }); });
+    lista.forEach(v => { const cc = Schede.carte(v.oggetto, o); cc.forEach((h, i) => { fronti.push(h); retri.push(Schede.retro(v.oggetto, o.formato, o, i, cc.length)); }); });
     const conRetro = Dati.pref('retro') || conRetroIll();
     const taglio = Dati.pref('taglio');
     let pagine = '';
@@ -113,7 +113,7 @@ const Mazzo = (() => {
     fm.addEventListener('click', (e) => { const b = e.target.closest('[data-formato]'); if (!b) return; Dati.pref('formato', b.dataset.formato); fm.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); disegna(); });
     [['opz-taglio', 'taglio'], ['opz-retro', 'retro'], ['opz-colore', 'coloreTipo']].forEach(([id, k]) => {
       const el = document.getElementById(id); el.checked = !!Dati.pref(k);
-      el.addEventListener('change', () => { Dati.pref(k, el.checked); if (k === 'coloreTipo') disegna(); });
+      el.addEventListener('change', () => { Dati.pref(k, el.checked); if (k === 'coloreTipo' || k === 'retro') disegna(); });
     });
     const mp = document.getElementById('mazzo-posizione');
     const POS = [['fronte', 'Fronte'], ['retro', 'Retro'], ['entrambi', 'Fronte e retro'], ['nessuna', 'Nessuna']];

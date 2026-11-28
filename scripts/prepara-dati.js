@@ -168,7 +168,11 @@ const magico = (m, ed, armi, armature) => {
   }
   rarTesto = ripulisci(String(rarTesto || '').replace(/^rarità variabile$/i, 'rarità variabile'));
   const rar = rarita(rarTesto);
-  const desc = ripulisci(m.descrizione || '');
+  let desc = ripulisci(m.descrizione || '');
+  // Nel 5.1 alcune descrizioni ripetono all'inizio nome e tipo dell'oggetto
+  const testa = ripulisci(m.nome + ' ' + m.tipo);
+  if (desc.toLowerCase().startsWith(testa.toLowerCase())) desc = desc.slice(testa.length).trim();
+  else if (desc.toLowerCase().startsWith(ripulisci(m.nome).toLowerCase() + ' ' + String(m.tipo_base || '').toLowerCase())) desc = desc.replace(/^[^)]*\)\s*/, '').trim();
   const consumabile = /^(Pozione|Pergamena)$/.test(base) || /munizion/i.test(sotto);
   const o = {
     id: m.id, nome: ripulisci(m.nome), cat: 'magico', sotto: base, sottotipo: sotto || undefined,
@@ -188,6 +192,21 @@ const magico = (m, ed, armi, armature) => {
 
 const pulisciUndef = (o) => JSON.parse(JSON.stringify(o));
 
+// Difetti di estrazione dal PDF: righe di intestazione delle schede dei mostri e schede finite dentro una tabella
+const SENZA_MOD = (t) => String(t || '').replace(/^\s*(MOD SALV\s*)+$/gm, '').replace(/\s*(MOD SALV\s*){2,}/g, ' ').replace(/\n{3,}/g, '\n\n');
+const correggi = (o) => {
+  if (o.descrizione) o.descrizione = SENZA_MOD(o.descrizione).trim();
+  (o.tabelle || []).forEach(t => {
+    if (/Mazzo da 13 carte/.test(t.titolo)) t.titolo = 'Le carte del mazzo';
+    t.righe = t.righe.map(r => r.map(c => {
+      const i = String(c).indexOf(' Avatar della morte ');
+      if (i > 0) { o.descrizione += '\n**Avatar della morte** ' + SENZA_MOD(String(c).slice(i + 20)).trim(); return String(c).slice(0, i).trim(); }
+      return SENZA_MOD(c);
+    }));
+  });
+  return o;
+};
+
 for (const [ed, fEq, fMi] of [['2014', 'srd_5_1_equipment.json', 'srd_5_1_magic_items.json'], ['2024', 'srd_5_2_1_equipment.json', 'srd_5_2_1_magic_items.json']]) {
   const eq = leggi(fEq).map(e => equip(e, ed)).filter(Boolean);
   // un id per voce: in 5.1 alcune voci compaiono due volte (es. dotazione nelle due tabelle)
@@ -196,7 +215,21 @@ for (const [ed, fEq, fMi] of [['2014', 'srd_5_1_equipment.json', 'srd_5_1_magic_
   const armi = eqUnici.filter(o => o.cat === 'arma');
   const armature = eqUnici.filter(o => o.cat === 'armatura');
   const mi = leggi(fMi).map(m => magico(m, ed, armi, armature));
-  const tutti = [...mi, ...eqUnici].map(pulisciUndef);
+  // Testo di un altro oggetto finito in coda alla descrizione (estrazione dal PDF): si taglia dove inizia
+  const escRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const TIPI_RE = '(Anello|Arma|Armatura|Bacchetta|Bastone|Oggetto meraviglioso|Pergamena|Pozione|Verga)';
+  mi.forEach(o => {
+    let taglio = -1;
+    mi.forEach(x => { if (x.nome === o.nome) return; const r = o.descrizione.match(new RegExp('\\s' + escRe(x.nome) + ' ' + TIPI_RE + '[ ,(]')); if (r && (taglio < 0 || r.index < taglio)) taglio = r.index; });
+    if (taglio > 0) o.descrizione = o.descrizione.slice(0, taglio).trim();
+    // "Bacchetta delle meraviglie 50–53 Bacchetta, rara (…)": nome, pagine e tipo davanti al testo
+    if (o.descrizione.startsWith(o.nome + ' ')) o.descrizione = o.descrizione.replace(/^[^)]*\)\s*/, '').trim();
+    // Il testo della Pergamena magica 5.1 è finito, a pezzi, in coda all'Olio della scivolosità
+    const i = o.descrizione.indexOf(' svaniscono e la pergamena si polverizza');
+    if (i > 0) o.descrizione = o.descrizione.slice(0, i).trim();
+    if (o.id === 'pergamena_magica' && !o.descrizione) o.descrizione = 'Una pergamena con un incantesimo scritto in parole mistiche. Se l’incantesimo è nella lista della sua classe, il personaggio può leggerla e lanciarlo senza componenti materiali, usando il tempo di lancio normale. Dopo il lancio le parole svaniscono e la pergamena si polverizza. Se l’incantesimo è di un livello più alto di quelli che può lanciare, serve una prova con la caratteristica da incantatore (CD 10 + livello dell’incantesimo): se fallisce, l’incantesimo svanisce senza effetto. Il livello dell’incantesimo decide rarità, CD del tiro salvezza e bonus di attacco, come nella tabella.';
+  });
+  const tutti = [...mi.map(correggi), ...eqUnici].map(pulisciUndef);
   fs.writeFileSync(path.join(OUT, 'oggetti-' + ed + '.json'), JSON.stringify(tutti));
   const conta = {};
   tutti.forEach(o => { conta[o.cat] = (conta[o.cat] || 0) + 1; });
