@@ -79,13 +79,15 @@ const Immagini = (() => {
     return 'forziere';
   };
 
+  const slug = (id) => T.normal(id).replace(/[^a-z0-9_-]+/g, '_').replace(/_+/g, '_');
   // Restituisce { src, propria, generica }
   const per = (o) => {
     if (!o) return null;
     const ref = o._ref;
     if (ref && proprie.has(ref)) return { src: proprie.get(ref), propria: true };
     if (o.immagine) return { src: o.immagine, propria: true };
-    const ids = [o.id, o.origine].filter(Boolean);
+    // Il nome del file è l'id senza accenti né apostrofi: le due edizioni dello stesso oggetto condividono l'illustrazione
+    const ids = [o.id, o.origine].filter(Boolean).map(slug);
     for (const id of ids) if (indice.has(id)) return { src: 'img/oggetti/' + id + '.webp' + ver };
     const f = 'forma-' + forma(o);
     if (indice.has(f)) return { src: 'img/oggetti/' + f + '.webp' + ver, generica: true };
@@ -127,5 +129,5 @@ const Immagini = (() => {
   };
   const daDataURL = async (ref, dataURL) => { const b = await fetch(dataURL).then(r => r.blob()); await tx('readwrite', st => st.put(b, ref)); proprie.set(ref, URL.createObjectURL(b)); };
 
-  return { carica, per, forma, imposta, togli, haPropria, comeDataURL, daDataURL };
+  return { carica, per, forma, slug, imposta, togli, haPropria, comeDataURL, daDataURL };
 })();
