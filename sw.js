@@ -1,5 +1,5 @@
 /* Pocket Inventory — copia locale per l'uso senza internet. Cambia VERSIONE a ogni rilascio. */
-const VERSIONE = 'pi-2';
+const VERSIONE = 'pi-3';
 const FILE = ['./', 'index.html', 'css/caratteri.css', 'css/app.css', 'css/schede.css',
   'js/testi.js', 'js/dati.js', 'js/varianti.js', 'js/immagini.js', 'js/account.js', 'js/schede.js', 'js/editor.js', 'js/mazzo.js', 'js/app.js',
   'data/oggetti-2014.json', 'data/oggetti-2024.json', 'icons/favicon.svg', 'img/scene/inventario.webp', 'img/scene/crea.webp', 'img/scene/mazzo.webp', 'manifest.webmanifest'];
