@@ -368,3 +368,10 @@ textarea.campo { min-height: 84px; resize: vertical; line-height: 1.5; }
 .variante .mini.piena { flex-basis: 100%; }
 .link-btn { font: inherit; font-weight: 700; color: var(--ac-testo); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .filtri-riga .mini select { min-width: 0; }
+
+/* Passaggio da e verso Pocket GM Screen (js/passaggio.js) */
+.ps-lista { display: grid; gap: 6px; max-height: 46dvh; overflow-y: auto; }
+.ps-voce { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 10px 16px; border-radius: 16px; background: var(--tessera); cursor: pointer; }
+.ps-voce input { width: 22px; height: 22px; flex: none; accent-color: var(--ac); }
+.ps-voce strong { display: block; font-size: 1.05rem; overflow-wrap: anywhere; }
+.ps-voce small { display: block; margin-top: 2px; font-size: .9rem; color: var(--testo-medio); }

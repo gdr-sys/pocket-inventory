@@ -33,6 +33,7 @@ const Editor = (() => {
     const s = vuoto();
     s.id = o._ed === 'homebrew' ? o.id : '';
     s.origine = o.origine || (o._ed !== 'homebrew' ? o.id : '');
+    if (o._ed === 'homebrew' && /^https:/.test(o.immagine || '')) s.immagine = o.immagine;
     s.nome = o.nome; s.formato = o._formato || o.formato || '2024';
     s.cat = o._magico ? 'magico' : o.cat;
     s.sotto = o._magico ? (o.cat === 'scudo' ? 'Armatura' : o.cat === 'armatura' ? 'Armatura' : 'Arma') : (o.sotto || '');
@@ -75,6 +76,7 @@ const Editor = (() => {
     o.descrizione = String(S.descrizione || '').trim();
     o.nota = t('nota');
     if (S.tabelle) o.tabelle = S.tabelle;
+    if (S.immagine && !togliImmagine) o.immagine = S.immagine;
     const c = JSON.parse(JSON.stringify(o));
     c._ed = 'homebrew'; c._formato = S.formato;
     return c;
